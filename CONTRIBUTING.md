@@ -63,7 +63,17 @@ recheck upstream releases at each bump.
 
 `npm run test:uncontrolled` - to run all tests in the uncontrolled codepath of tabster.
 
-Tests need to be run in browser, so make sure storybook is running before running tests.
+The browser test runner builds and serves the Vite test page automatically;
+no separate Storybook server is required.
+
+`npm run test:dom -- --runInBand` - runs isolated JSDOM focus-discovery and
+instance-lifetime regressions using real DOM and focus APIs, without starting a
+browser. These cover the opt-in non-layout policy, not browser-equivalent
+rendering, keyboard navigation, or assistive technologies.
+
+`npm run build-bundle && npm run test:modules` - builds and checks actual ESM
+imports and CJS requires with JSDOM discovery/focus and default-policy controls.
+Keep the existing browser suites as controls for layout-aware behavior.
 
 `npm test --prefix docs` - checks Docusaurus image-size integration and
 malformed-image regressions without a browser.

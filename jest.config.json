@@ -14,6 +14,6 @@
         "tabster": "<rootDir>/../src/"
     },
     "testTimeout": 10000,
-    "testPathIgnorePatterns": ["utils"],
+    "testPathIgnorePatterns": ["utils", "<rootDir>/dom/"],
     "rootDir": "tests"
 }
