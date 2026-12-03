@@ -75,3 +75,25 @@ malformed-image regressions without a browser.
 ### lint
 
 `npm run lint` - runs eslint on the codebase.
+
+## Releasing
+
+The "Tabster release" Azure pipeline publishes to npm but cannot push to GitHub.
+
+### Official release
+
+1. On a new branch from an up-to-date `master`, run
+   `npm run release -- <patch|minor|major|x.y.z>`. This bumps the version,
+   updates `CHANGELOG.md` and commits locally (no tag, push or publish).
+2. Push the branch and merge it to `master` through a pull request. The
+   "Tag release" GitHub workflow then tags the merge commit as `vX.Y.Z`.
+3. Run the release pipeline on `master` with `prerelease=false`. It publishes
+   the version from `package.json` and fails if that version is already on npm.
+
+### Prerelease
+
+Run the release pipeline with `prerelease=true`, `prereleaseTag` (e.g.
+`canary`) and `publishVersion` set to `major`, `minor`, `patch` or an explicit
+version such as `8.9.0-canary.3`. The pipeline publishes the next unpublished
+`<next version>-<prereleaseTag>.N` under the `prereleaseTag` dist-tag without
+changing git.

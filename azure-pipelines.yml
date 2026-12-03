@@ -1,6 +1,6 @@
 # Variable 'prerelease' was defined in the Variables tab
 # Variable 'prereleaseTag' was defined in the Variables tab
-# Variable 'publishVersion' was defined in the Variables tab
+# Variable 'publishVersion' was defined in the Variables tab (prerelease only: major, minor, patch or an explicit version)
 # Variable 'skipPublish' was defined in the Variables tab with default value 'false'
 
 variables:
@@ -40,15 +40,7 @@ extends:
             steps:
               - checkout: self
                 clean: true
-                persistCredentials: true
-            
-              - task: CmdLine@2
-                displayName: Re-attach head
-                inputs:
-                  script: |
-                    git checkout --track "origin/${BUILD_SOURCEBRANCH//refs\/heads\/}"
-                    git pull
-            
+
               - task: NodeTool@0
                 displayName: Use Node 24.x
                 inputs:
@@ -56,19 +48,6 @@ extends:
               - script: | 
                   npm ci
                 displayName: npm ci
-            
-              - task: CmdLine@2
-                displayName: Authenticate git for pushes
-                inputs:
-                  script: |
-                    set -euo pipefail
-                    git config user.name "Tabster Build"
-                    git config user.email "fluentui-internal@service.microsoft.com"
-                    git config --unset-all http.https://github.com/microsoft/tabster.extraheader || true
-                    git remote set-url origin "https://${GITHUB_USER}:${GITHUB_PAT}@github.com/microsoft/tabster.git"
-                env:
-                    GITHUB_USER: $(githubUser)
-                    GITHUB_PAT: $(githubPAT)
 
               - task: CmdLine@2
                 displayName: Write npmrc for publish token
@@ -76,14 +55,20 @@ extends:
                   script: echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > .npmrc
                 condition: eq(variables.skipPublish, false)
             
+              # The pipeline cannot push to GitHub. Official releases publish the version
+              # already bumped on master by a release PR (see CONTRIBUTING.md).
               - task: CmdLine@2
                 displayName: Publish (official)
                 condition: and(eq(variables.skipPublish, false), eq(variables.prerelease, false))
                 inputs:
                   script: |
                     set -euo pipefail
-                    npm run release -- $(publishVersion) --ci
-                    git push --atomic --follow-tags origin "HEAD:${BUILD_SOURCEBRANCH}"
+                    version=$(node -p "require('./package.json').version")
+                    if npm view "tabster@${version}" version > /dev/null 2>&1; then
+                      echo "##[error]tabster@${version} is already published. Merge a release PR that bumps the version first (see CONTRIBUTING.md)."
+                      exit 1
+                    fi
+                    npm publish
                 env:
                     NPM_TOKEN: $(npmToken)
             
@@ -93,7 +78,7 @@ extends:
                 inputs:
                   script: |
                     set -euo pipefail
-                    npm run release -- $(publishVersion) --preRelease $(prereleaseTag) --ci
-                    git push --atomic --follow-tags origin "HEAD:${BUILD_SOURCEBRANCH}"
+                    node scripts/set-prerelease-version.mjs "$(publishVersion)" "$(prereleaseTag)"
+                    npm publish --tag "$(prereleaseTag)"
                 env:
                     NPM_TOKEN: $(npmToken)

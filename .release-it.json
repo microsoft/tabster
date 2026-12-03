@@ -1,6 +1,13 @@
 {
     "git": {
-        "changelog": "npx auto-changelog --stdout --commit-limit false -u --template ./changelog.template.hbs"
+        "changelog": "npx auto-changelog --stdout --commit-limit false -u --template ./changelog.template.hbs",
+        "commitMessage": "Release v${version}.",
+        "requireUpstream": false,
+        "tag": false,
+        "push": false
+    },
+    "npm": {
+        "publish": false
     },
     "hooks": {
         "after:bump": "npx auto-changelog -p && npm run format"
