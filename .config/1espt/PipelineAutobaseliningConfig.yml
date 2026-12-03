@@ -14,3 +14,8 @@ pipelines:
           lastModifiedDate: 2026-09-03
         accessibilityinsights:
           lastModifiedDate: 2025-05-07
+      binary:
+        binskim:
+          lastModifiedDate: 2026-12-03
+        spotbugs:
+          lastModifiedDate: 2026-12-03
