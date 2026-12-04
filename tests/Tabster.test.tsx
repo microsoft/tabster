@@ -77,6 +77,64 @@ describe("Tabster dispose", () => {
         await BroTest.bootstrapTabsterPage({});
     });
 
+    it.each(["layout", "non-layout"] as const)(
+        "keeps %s configuration immutable without leaking references",
+        async (visibilityMode) => {
+            await new BroTest.BroTest(<div />)
+                .eval((mode) => {
+                    const vars = getTabsterTestVariables();
+                    if (
+                        !vars.core ||
+                        !vars.createTabster ||
+                        !vars.disposeTabster ||
+                        !vars.getTabster
+                    ) {
+                        throw new Error("Missing Tabster test APIs.");
+                    }
+                    vars.disposeTabster(vars.core, true);
+                    const first = vars.createTabster(window, {
+                        visibilityMode: mode,
+                    });
+                    const reused = vars.createTabster(window);
+                    let conflict = false;
+                    try {
+                        vars.createTabster(window, {
+                            visibilityMode:
+                                mode === "layout" ? "non-layout" : "layout",
+                        });
+                    } catch (error) {
+                        if (
+                            !(error instanceof Error) ||
+                            !error.message.includes(
+                                "visibilityMode cannot change"
+                            )
+                        ) {
+                            throw error;
+                        }
+                        conflict = true;
+                    }
+                    const shared = first.focusable === reused.focusable;
+                    vars.disposeTabster(first);
+                    const retained = !!vars.getTabster(window);
+                    vars.disposeTabster(reused);
+                    const disposed = vars.getTabster(window) === null;
+                    vars.core = vars.createTabster(window, {
+                        visibilityMode:
+                            mode === "layout" ? "non-layout" : "layout",
+                    });
+                    return { conflict, shared, retained, disposed };
+                }, visibilityMode)
+                .check((result) => {
+                    expect(result).toEqual({
+                        conflict: true,
+                        shared: true,
+                        retained: true,
+                        disposed: true,
+                    });
+                });
+        }
+    );
+
     it("should set getParent prop on first creation", async () => {
         const parentId = "parent";
         await new BroTest.BroTest(<div />)

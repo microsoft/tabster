@@ -51,6 +51,9 @@ class TabsterCore implements Types.TabsterCore {
     private _wrappers: Set<Tabster> = new Set<Tabster>();
     private _initTimer: number | undefined;
     private _initQueue: (() => void)[] = [];
+    private readonly _visibilityMode: NonNullable<
+        Types.TabsterCoreProps["visibilityMode"]
+    >;
 
     _version: string = __VERSION__;
     _noop = false;
@@ -86,6 +89,7 @@ class TabsterCore implements Types.TabsterCore {
     constructor(win: Window, props?: Types.TabsterCoreProps) {
         this._storage = new WeakMap();
         this._win = win;
+        this._visibilityMode = props?.visibilityMode ?? "layout";
 
         const getWindow = this.getWindow;
 
@@ -95,7 +99,7 @@ class TabsterCore implements Types.TabsterCore {
 
         this.keyboardNavigation = new KeyboardNavigationState(getWindow);
         this.focusedElement = new FocusedElementState(this, getWindow);
-        this.focusable = new FocusableAPI(this);
+        this.focusable = new FocusableAPI(this, this._visibilityMode);
         this.root = new RootAPI(this, props?.autoRoot);
         this.uncontrolled = new UncontrolledAPI(
             // TODO: Remove checkUncontrolledTrappingFocus in the next major version.
@@ -147,6 +151,15 @@ class TabsterCore implements Types.TabsterCore {
             return;
         }
 
+        if (
+            props.visibilityMode !== undefined &&
+            props.visibilityMode !== this._visibilityMode
+        ) {
+            throw new Error(
+                "Tabster: visibilityMode cannot change on an existing window instance."
+            );
+        }
+
         this.getParent = props.getParent ?? this.getParent;
     }
 
@@ -154,13 +167,13 @@ class TabsterCore implements Types.TabsterCore {
         noRefCount?: boolean,
         props?: Types.TabsterCoreProps
     ): Types.Tabster {
+        this._mergeProps(props);
+
         const wrapper = new Tabster(this);
 
         if (!noRefCount) {
             this._wrappers.add(wrapper);
         }
-
-        this._mergeProps(props);
 
         return wrapper;
     }
@@ -320,6 +333,16 @@ export function createTabster(
     win: Window,
     props?: Types.TabsterCoreProps
 ): Types.Tabster {
+    if (
+        props?.visibilityMode !== undefined &&
+        props.visibilityMode !== "layout" &&
+        props.visibilityMode !== "non-layout"
+    ) {
+        throw new Error(
+            "Tabster: visibilityMode must be 'layout' or 'non-layout'."
+        );
+    }
+
     let tabster = getCurrentTabster(win as WindowWithTabsterInstance);
 
     if (tabster) {

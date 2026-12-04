@@ -23,6 +23,14 @@ export interface TabsterDOMAttribute {
 }
 
 export interface TabsterCoreProps {
+    /**
+     * Visibility policy shared by the window's focusability consumers.
+     * Fixed on first creation; conflicting explicit requests throw.
+     * "non-layout" checks CSS and DOM connection without geometry, for bounded
+     * DOM-only testing, not browser-equivalent rendering or navigation.
+     * @default "layout"
+     */
+    visibilityMode?: "layout" | "non-layout";
     autoRoot?: RootProps;
     /**
      * Allows all tab key presses under the tabster root to be controlled by tabster

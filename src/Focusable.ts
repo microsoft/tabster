@@ -21,9 +21,18 @@ import { dom } from "./DOMAPI.js";
 
 export class FocusableAPI implements Types.FocusableAPI {
     private _tabster: Types.TabsterCore;
+    private readonly _visibilityMode: NonNullable<
+        Types.TabsterCoreProps["visibilityMode"]
+    >;
 
-    constructor(tabster: Types.TabsterCore) {
+    constructor(
+        tabster: Types.TabsterCore,
+        visibilityMode: NonNullable<
+            Types.TabsterCoreProps["visibilityMode"]
+        > = "layout"
+    ) {
         this._tabster = tabster;
+        this._visibilityMode = visibilityMode;
     }
 
     dispose(): void {
@@ -57,6 +66,39 @@ export class FocusableAPI implements Types.FocusableAPI {
     isVisible(el: HTMLElement): boolean {
         if (!el.ownerDocument || el.nodeType !== Node.ELEMENT_NODE) {
             return false;
+        }
+
+        if (this._visibilityMode === "non-layout") {
+            const view = el.ownerDocument.defaultView;
+
+            if (!el.isConnected || !view) {
+                return false;
+            }
+
+            const visibility = view.getComputedStyle(el).visibility;
+
+            if (visibility === "hidden" || visibility === "collapse") {
+                return false;
+            }
+
+            for (
+                let ancestor: HTMLElement | null = el;
+                ancestor;
+                ancestor = dom.getParentElement(ancestor)
+            ) {
+                const style = view.getComputedStyle(ancestor);
+
+                if (
+                    style.display === "none" ||
+                    (ancestor !== el &&
+                        style.getPropertyValue("content-visibility") ===
+                            "hidden")
+                ) {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         if (isDisplayNone(el)) {
