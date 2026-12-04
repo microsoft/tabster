@@ -5,6 +5,7 @@
 
 module.exports = {
     rootDir: ".",
+    roots: ["<rootDir>/src", "<rootDir>/tests/dom"],
     testEnvironment: "jsdom",
     testMatch: ["<rootDir>/tests/dom/**/*.test.tsx"],
     transform: {
