@@ -20,20 +20,10 @@ import {
 import { dom } from "./DOMAPI.js";
 
 export class FocusableAPI implements Types.FocusableAPI {
-    private _tabster: Types.TabsterCore;
-    private readonly _visibilityMode: NonNullable<
-        Types.TabsterCoreProps["visibilityMode"]
-    >;
-
     constructor(
-        tabster: Types.TabsterCore,
-        visibilityMode: NonNullable<
-            Types.TabsterCoreProps["visibilityMode"]
-        > = "layout"
-    ) {
-        this._tabster = tabster;
-        this._visibilityMode = visibilityMode;
-    }
+        private readonly _tabster: Types.TabsterCore,
+        private readonly _visibilityMode: Types.TabsterCoreProps["visibilityMode"] = "layout"
+    ) {}
 
     dispose(): void {
         /**/

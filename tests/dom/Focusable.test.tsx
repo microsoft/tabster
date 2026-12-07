@@ -87,40 +87,30 @@ describe("non-layout focus discovery", () => {
     });
 
     it.each([
-        "disabled",
-        "aria-hidden",
-        "hidden",
-        "display",
-        "visibility",
-        "collapse",
-        "ancestor-display",
-        "ancestor-visibility",
-        "ancestor-content",
-    ])("skips a leading %s candidate", (hiddenBy) => {
-        const leading = button();
+        ["disabled", "<button disabled></button>"],
+        ["aria-hidden", '<button aria-hidden="true"></button>'],
+        ["hidden", "<button hidden></button>"],
+        ["display", '<button style="display:none"></button>'],
+        ["visibility", '<button style="visibility:hidden"></button>'],
+        ["collapse", '<button style="visibility:collapse"></button>'],
+        [
+            "ancestor-display",
+            '<div style="display:none"><button></button></div>',
+        ],
+        [
+            "ancestor-visibility",
+            '<div style="visibility:hidden"><button></button></div>',
+        ],
+        [
+            "ancestor-content",
+            '<div style="content-visibility:hidden"><button></button></div>',
+        ],
+    ])("skips a leading %s candidate", (_name, candidate) => {
+        container.innerHTML = candidate;
         const action = button();
-        if (hiddenBy === "disabled") {
-            leading.disabled = true;
-        } else if (hiddenBy === "aria-hidden") {
-            leading.setAttribute("aria-hidden", "true");
-        } else if (hiddenBy === "hidden") {
-            leading.hidden = true;
-        } else if (hiddenBy === "display") {
-            leading.style.display = "none";
-        } else if (hiddenBy === "visibility" || hiddenBy === "collapse") {
-            leading.style.visibility =
-                hiddenBy === "collapse" ? "collapse" : "hidden";
-        } else {
-            const parent = document.createElement("div");
-            container.insertBefore(parent, leading);
-            parent.appendChild(leading);
-            if (hiddenBy === "ancestor-display") {
-                parent.style.display = "none";
-            } else if (hiddenBy === "ancestor-visibility") {
-                parent.style.visibility = "hidden";
-            } else {
-                parent.style.setProperty("content-visibility", "hidden");
-            }
+        const leading = container.querySelector("button");
+        if (!leading) {
+            throw new Error("Missing leading candidate.");
         }
         const tabster = initialize("non-layout");
         expect(tabster.focusable.isFocusable(leading)).toBe(false);

@@ -53,12 +53,9 @@ Passed as the second argument to `createTabster()`:
 
 ### DOM-only focus tests
 
-The default `"layout"` policy uses browser layout to discover visible,
-focusable elements. DOM-only environments such as JSDOM do not compute that
-layout: native `button.focus()` may succeed while `findFirst()` returns `null`.
-For bounded tests of ordinary DOM focus discovery, explicitly initialize the
-test window with `"non-layout"` **before any component or dependency creates
-Tabster in that window**:
+JSDOM has no layout: native `button.focus()` may succeed while default
+`findFirst()` returns `null`. For CSS-based discovery tests, initialize
+`"non-layout"` **before any component or dependency creates Tabster in that window**:
 
 ```ts
 const tabster = createTabster(window, {
@@ -67,43 +64,34 @@ const tabster = createTabster(window, {
     visibilityMode: "non-layout",
 });
 
-// Mount the component, discover a target, and assert actual activeElement.
-// Unmount the component before releasing its shared instance handles.
+// Mount, assert discovery and activeElement, then unmount.
 disposeTabster(tabster);
 ```
 
-The first creation fixes the policy for that window. Later calls with no mode
-reuse it; explicit matching requests also succeed. Conflicting or unsupported
-explicit modes throw without retaining another handle or merging other
-configuration. After every acquired handle is disposed, a newly created
-instance may select another mode; omitting it then restores `"layout"`.
+The first creation fixes the window's policy; omitted or matching modes reuse it.
+Conflicting or unsupported modes throw before acquiring a handle or merging
+props. After all handles are disposed, recreation can select another mode;
+omitting it restores the default `"layout"` policy.
 
-In `"non-layout"` mode, `isVisible()` rejects disconnected elements and elements
-without a document window, computed candidate `visibility: hidden` or
-`collapse`, and `display: none` on the candidate or an ancestor. A descendant
-can override inherited hidden visibility with `visibility: visible`.
-`content-visibility: hidden` hides descendants, but does not by itself disqualify
-the element's own focusable box. Styles are read anew on each check.
+Non-layout `isVisible()` rejects disconnected elements, missing document windows,
+computed candidate `visibility: hidden`/`collapse`, and candidate/ancestor
+`display: none`. Explicitly visible descendants can override inherited hidden
+visibility. `content-visibility: hidden` excludes descendants, not the element's
+own focusable box. Each check reads current styles along the DOMAPI ancestry.
 
-This policy applies to the shared `FocusableAPI` and its default consumers,
-including focus helpers, not just `findFirst()` or a particular Dialog.
-Focusability, disabled, ARIA-hidden, and modal filtering remain separate and
-unchanged. Existing explicit bypasses such as `noVisibleCheck` and custom
-`acceptCondition` are unchanged; a custom predicate can accept a candidate
-that the default visibility check would reject.
+The shared `FocusableAPI` and focus helpers use this policy. Focusability,
+disabled, ARIA-hidden, and modal filters remain unchanged, as do explicit
+`noVisibleCheck` and custom `acceptCondition` bypasses.
 
-This is not browser-equivalent rendering or complete JSDOM compatibility.
-Ancestor checks use the configured DOMAPI, not a new composed-tree algorithm;
-shadow and slotted rendering are not guaranteed. Hidden frames, closed
-`details`/`dialog` disclosure rendering, geometry, clipping, occlusion,
-offscreen placement, and skipped `content-visibility: auto` content are not
-modeled. Inertness is not visual hiddenness, and this option adds no inert
-handling. Ancestor style walks also have a per-candidate, per-depth cost.
+This is not browser-equivalent rendering or complete JSDOM compatibility:
+hidden frames, closed `details`/`dialog` rendering, geometry, clipping, occlusion,
+offscreen placement, skipped `content-visibility: auto`, and shadow/slotted
+rendering are not modeled. No new composed-tree traversal or inert handling is
+added; inertness is distinct from visual hiddenness.
 
-DOM discovery and `activeElement` assertions do not validate keyboard
-navigation, focus trapping, or screen-reader behavior. Keep real-browser
-controls and accessibility testing guided by [W3C WAI](https://www.w3.org/WAI/),
-including assistive-technology checks where appropriate.
+Keep real-browser controls and [W3C WAI](https://www.w3.org/WAI/) accessibility
+testing: DOM discovery and `activeElement` do not validate keyboard navigation,
+focus trapping, or screen-reader behavior.
 
 ## Core instance
 

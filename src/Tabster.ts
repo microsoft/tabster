@@ -51,9 +51,7 @@ class TabsterCore implements Types.TabsterCore {
     private _wrappers: Set<Tabster> = new Set<Tabster>();
     private _initTimer: number | undefined;
     private _initQueue: (() => void)[] = [];
-    private readonly _visibilityMode: NonNullable<
-        Types.TabsterCoreProps["visibilityMode"]
-    >;
+    private readonly _visibilityMode: Types.TabsterCoreProps["visibilityMode"];
 
     _version: string = __VERSION__;
     _noop = false;
