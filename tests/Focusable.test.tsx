@@ -482,6 +482,91 @@ describe("Focusable", () => {
     });
 
     describe("isVisible", () => {
+        it.each(["layout", "non-layout"] as const)(
+            "discovers and focuses ordinary DOM actions with %s policy",
+            async (visibilityMode) => {
+                await new BroTest.BroTest(
+                    <div {...getTabsterAttribute({ root: {} })}>
+                        <div id="surface" role="dialog" tabIndex={-1}>
+                            <button disabled>Disabled</button>
+                            <button hidden>Hidden</button>
+                            <div tabIndex={0} style={{ visibility: "hidden" }}>
+                                <button
+                                    id="action"
+                                    style={{ visibility: "visible" }}
+                                >
+                                    Action
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )
+                    .eval((mode) => {
+                        const vars = getTabsterTestVariables();
+                        if (
+                            !vars.core ||
+                            !vars.createTabster ||
+                            !vars.disposeTabster
+                        ) {
+                            throw new Error("Missing Tabster test APIs.");
+                        }
+                        if (mode === "non-layout") {
+                            const { controlTab, rootDummyInputs } =
+                                vars.core.core;
+                            vars.disposeTabster(vars.core, true);
+                            vars.core = vars.createTabster(window, {
+                                visibilityMode: mode,
+                                controlTab,
+                                rootDummyInputs,
+                            });
+                        }
+                        const surface = vars.dom?.getElementById(
+                            document,
+                            "surface"
+                        );
+                        const action = vars.dom?.getElementById(
+                            document,
+                            "action"
+                        );
+                        if (!surface || !action) {
+                            throw new Error("Missing focus fixture.");
+                        }
+                        const first = vars.core.focusable.findFirst({
+                            container: surface,
+                        });
+                        const focused = vars.core.focusedElement.focusFirst({
+                            container: surface,
+                        });
+                        surface.hidden = true;
+                        const hidden = vars.core.focusable.findFirst({
+                            container: surface,
+                        });
+                        surface.hidden = false;
+                        action.blur();
+                        const reopened = vars.core.focusedElement.focusFirst({
+                            container: surface,
+                        });
+                        return {
+                            first: first === action,
+                            focused,
+                            hidden,
+                            reopened,
+                            active:
+                                vars.dom?.getActiveElement(document) === action,
+                        };
+                    }, visibilityMode)
+                    .check((result) => {
+                        expect(result).toEqual({
+                            first: true,
+                            focused: true,
+                            hidden: null,
+                            reopened: true,
+                            active: true,
+                        });
+                    });
+            }
+        );
+
         it("should correctly detect visibility for position:fixed elements", async () => {
             await new BroTest.BroTest(
                 <div {...getTabsterAttribute({ root: {} })}>

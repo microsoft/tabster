@@ -43,12 +43,55 @@ Passed as the second argument to `createTabster()`:
 | Prop                             | Type                                                     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `autoRoot`                       | `RootProps`                                              | When set, Tabster creates a root for the whole document automatically, without requiring a `data-tabster="{\"root\":{}}"` attribute.                                                                                                                                                                                                                                                                                                                                                |
+| `visibilityMode`                 | `"layout" \| "non-layout"` (default `"layout"`)          | Selects the shared focusability visibility policy. Fixed by the window's first instance; conflicting explicit requests throw. See [DOM-only focus tests](#dom-only-focus-tests).                                                                                                                                                                                                                                                                                                    |
 | `controlTab`                     | `boolean` (default `true`)                               | Selects the application's Tab-navigation model. `true` makes Tabster calculate and focus the next element programmatically; it is best suited to relatively simple applications that own their focusable DOM. `false` leaves ordinary Tab order to the browser and uses dummy inputs when Tabster must redirect focus, which better accommodates complex applications and third-party focus management at the cost of extra DOM nodes. See [How it works](concept.md#how-it-works). |
 | `rootDummyInputs`                | `boolean`                                                | When `controlTab` is `false`, the root does not get dummy inputs by default; set this to `true` to add them. Feature containers can still create their own dummy inputs where redirection is required.                                                                                                                                                                                                                                                                              |
 | `checkUncontrolledCompletely`    | `(element, completely: boolean) => boolean \| undefined` | Callback asked, for uncontrolled areas, whether the area currently wants complete control of Tab handling (for example because it's trapping focus itself). Returning `undefined` falls back to the element's own `uncontrolled.completely` prop.                                                                                                                                                                                                                                   |
 | `checkUncontrolledTrappingFocus` | `(element) => boolean`                                   | **Deprecated**, use `checkUncontrolledCompletely`.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `getParent`                      | `(el: Node) => Node \| null`                             | Custom parent-traversal function, used wherever Tabster walks up the tree to compute context (roots, Movers, Grouppers, Modalizers). Useful for virtual/portal parents that aren't real DOM ancestors.                                                                                                                                                                                                                                                                              |
 | `DOMAPI`                         | `Partial<DOMAPI>`                                        | Overrides the low-level DOM calls Tabster uses internally. This is how [Shadow DOM support](shadow-dom.md) is enabled.                                                                                                                                                                                                                                                                                                                                                              |
+
+### DOM-only focus tests
+
+JSDOM has no layout: native `button.focus()` may succeed while default
+`findFirst()` returns `null`. For CSS-based discovery tests, initialize
+`"non-layout"` **before any component or dependency creates Tabster in that window**:
+
+```ts
+const tabster = createTabster(window, {
+    autoRoot: {},
+    controlTab: false,
+    visibilityMode: "non-layout",
+});
+
+// Mount, assert discovery and activeElement, then unmount.
+disposeTabster(tabster);
+```
+
+The first creation fixes the window's policy; omitted or matching modes reuse it.
+Conflicting or unsupported modes throw before acquiring a handle or merging
+props. After all handles are disposed, recreation can select another mode;
+omitting it restores the default `"layout"` policy.
+
+Non-layout `isVisible()` rejects disconnected elements, missing document windows,
+computed candidate `visibility: hidden`/`collapse`, and candidate/ancestor
+`display: none`. Explicitly visible descendants can override inherited hidden
+visibility. `content-visibility: hidden` excludes descendants, not the element's
+own focusable box. Each check reads current styles along the DOMAPI ancestry.
+
+The shared `FocusableAPI` and focus helpers use this policy. Focusability,
+disabled, ARIA-hidden, and modal filters remain unchanged, as do explicit
+`noVisibleCheck` and custom `acceptCondition` bypasses.
+
+This is not browser-equivalent rendering or complete JSDOM compatibility:
+hidden frames, closed `details`/`dialog` rendering, geometry, clipping, occlusion,
+offscreen placement, skipped `content-visibility: auto`, and shadow/slotted
+rendering are not modeled. No new composed-tree traversal or inert handling is
+added; inertness is distinct from visual hiddenness.
+
+Keep real-browser controls and [W3C WAI](https://www.w3.org/WAI/) accessibility
+testing: DOM discovery and `activeElement` do not validate keyboard navigation,
+focus trapping, or screen-reader behavior.
 
 ## Core instance
 
