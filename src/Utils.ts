@@ -513,6 +513,27 @@ export function augmentAttribute(
     return ret;
 }
 
+/**
+ * Replaces the original value that augmentAttribute() restores, for an attribute that is
+ * currently augmented. Used when the application writes the attribute itself, so that the
+ * restore keeps the application's value.
+ */
+export function updateAugmentedAttributeOriginal(
+    tabster: TabsterCore,
+    element: HTMLElement,
+    name: string,
+    value: string | null
+): boolean {
+    const aug = tabster.storageEntry(element)?.aug;
+
+    if (aug && name in aug) {
+        aug[name] = value;
+        return true;
+    }
+
+    return false;
+}
+
 export function getTabsterAttributeOnElement(
     element: HTMLElement
 ): TabsterAttributeProps | null {

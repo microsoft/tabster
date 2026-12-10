@@ -298,6 +298,156 @@ describe("Modalizer", () => {
             );
     });
 
+    it("should keep aria-hidden that the application set while the modalizer was active", async () => {
+        await new BroTest.BroTest(getTestHtml())
+            .focusElement("#foo")
+            .wait(300)
+            .eval(() => {
+                const hidden = getTabsterTestVariables().dom?.getElementById(
+                    document,
+                    "hidden"
+                );
+                const tabsterValue = hidden?.getAttribute("aria-hidden");
+                hidden?.setAttribute("aria-hidden", "true");
+                return tabsterValue;
+            })
+            .check((tabsterValue: string | null | undefined) =>
+                expect(tabsterValue).toBe("true")
+            )
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "modal")
+                    ?.remove()
+            )
+            .wait(300)
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "hidden")
+                    ?.getAttribute("aria-hidden")
+            )
+            .check((ariaHidden: string | null | undefined) =>
+                expect(ariaHidden).toBe("true")
+            );
+    });
+
+    it("should keep aria-hidden that the application changed to false while the modalizer was active", async () => {
+        await new BroTest.BroTest(getTestHtml())
+            .focusElement("#foo")
+            .wait(300)
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "hidden")
+                    ?.setAttribute("aria-hidden", "false")
+            )
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "modal")
+                    ?.remove()
+            )
+            .wait(300)
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "hidden")
+                    ?.getAttribute("aria-hidden")
+            )
+            .check((ariaHidden: string | null | undefined) =>
+                expect(ariaHidden).toBe("false")
+            );
+    });
+
+    it("should keep aria-hidden that the application set right before the focus moved out of the modalizer", async () => {
+        const modalizerAttr = getTabsterAttribute({
+            modalizer: { id: "modal" },
+        });
+
+        await new BroTest.BroTest(
+            <div {...getTabsterAttribute({ root: {} })}>
+                <div id="panel">
+                    <button>Panel</button>
+                </div>
+                <div id="hidden">
+                    <button id="outside">Outside</button>
+                </div>
+                <div aria-label="modal" id="modal" {...modalizerAttr}>
+                    <button id="foo">Foo</button>
+                </div>
+            </div>
+        )
+            .focusElement("#foo")
+            .wait(300)
+            .eval(() => {
+                const dom = getTabsterTestVariables().dom;
+                // In the same task, so tabster restores #hidden before the observer
+                // callback runs.
+                dom?.getElementById(document, "panel")?.setAttribute(
+                    "aria-hidden",
+                    "true"
+                );
+                dom?.getElementById(document, "outside")?.focus();
+            })
+            .wait(300)
+            .eval(() => {
+                const dom = getTabsterTestVariables().dom;
+                return ["panel", "hidden"].map((id) =>
+                    dom
+                        ?.getElementById(document, id)
+                        ?.getAttribute("aria-hidden")
+                );
+            })
+            .check((values: (string | null | undefined)[]) =>
+                expect(values).toEqual(["true", null])
+            );
+    });
+
+    it("should keep the application's aria-hidden when the modalizer is activated again", async () => {
+        await new BroTest.BroTest(getTestHtml())
+            .focusElement("#foo")
+            .wait(300)
+            .eval(() => {
+                const dom = getTabsterTestVariables().dom;
+                const modal = dom?.getElementById(document, "modal");
+                const parent = modal?.parentElement;
+
+                dom?.getElementById(document, "hidden")?.setAttribute(
+                    "aria-hidden",
+                    "true"
+                );
+                modal?.remove();
+
+                setTimeout(() => {
+                    if (modal) {
+                        parent?.appendChild(modal);
+                    }
+                }, 400);
+            })
+            .wait(300)
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "hidden")
+                    ?.getAttribute("aria-hidden")
+            )
+            .check((ariaHidden: string | null | undefined) =>
+                expect(ariaHidden).toBe("true")
+            )
+            .wait(300)
+            .focusElement("#foo")
+            .wait(300)
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "modal")
+                    ?.remove()
+            )
+            .wait(300)
+            .eval(() =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "hidden")
+                    ?.getAttribute("aria-hidden")
+            )
+            .check((ariaHidden: string | null | undefined) =>
+                expect(ariaHidden).toBe("true")
+            );
+    });
+
     it("should trap focus", async () => {
         await new BroTest.BroTest(getTestHtml())
             .focusElement("#foo")
