@@ -89,6 +89,11 @@ export class DummyInput {
         style.opacity = "0.001";
         style.zIndex = "-1";
         style.setProperty("content-visibility", "hidden");
+        // Start at 0, 0, where the position update puts a dummy input that
+        // has no transformed ancestor. Left at its static position inside a
+        // transformed ancestor, it would add to the scroll area of that
+        // ancestor until the update runs.
+        style.top = style.left = "0px";
 
         makeFocusIgnored(input);
 
