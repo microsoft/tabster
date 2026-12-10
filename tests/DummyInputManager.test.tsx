@@ -716,6 +716,88 @@ describeIfUncontrolled("DummyInputManager", () => {
                 expect(isDummyLast).toEqual([false, true]);
             });
     });
+
+    it("should not extend the scroll area of a transformed ancestor before the dummy input positions are updated", async () => {
+        // A transformed ancestor is the containing block of the fixed dummy
+        // inputs. At their static position, below the inner scroll container,
+        // they would add to the scroll area of the transformed ancestor until
+        // the throttled update of the dummy input positions.
+        const attr = getTabsterAttribute({
+            mover: {
+                direction: MoverDirections.Vertical,
+                cyclic: true,
+            },
+        });
+
+        await new BroTest.BroTest(
+            <div {...getTabsterAttribute({ root: {} })} id="root">
+                <button>Button1</button>
+            </div>
+        )
+            .eval(
+                (moverAttr: Record<string, string>, dummyAttribute: string) =>
+                    new Promise<{
+                        dummyInputs: number;
+                        scrollHeight: number;
+                        clientHeight: number;
+                    }>((resolve) => {
+                        const root =
+                            getTabsterTestVariables().dom?.getElementById(
+                                document,
+                                "root"
+                            ) as HTMLElement;
+                        const transformed = document.createElement("div");
+                        transformed.style.transform = "translateX(0px)";
+                        transformed.style.height = "200px";
+                        transformed.style.overflow = "hidden";
+                        const scrollable = document.createElement("div");
+                        scrollable.style.height = "100px";
+                        scrollable.style.overflow = "auto";
+                        const mover = document.createElement("div");
+                        for (const [name, value] of Object.entries(moverAttr)) {
+                            mover.setAttribute(name, value);
+                        }
+                        mover.style.paddingTop = "500px";
+                        mover.innerHTML =
+                            "<button>Button2</button><button>Button3</button>";
+                        scrollable.appendChild(mover);
+                        transformed.appendChild(scrollable);
+                        root.appendChild(transformed);
+
+                        // The first frame with dummy inputs comes before the
+                        // throttled update of their positions.
+                        const check = () => {
+                            const dummyInputs = transformed.querySelectorAll(
+                                `[${dummyAttribute}]`
+                            ).length;
+
+                            if (dummyInputs) {
+                                resolve({
+                                    dummyInputs,
+                                    scrollHeight: transformed.scrollHeight,
+                                    clientHeight: transformed.clientHeight,
+                                });
+                            } else {
+                                requestAnimationFrame(check);
+                            }
+                        };
+
+                        requestAnimationFrame(check);
+                    }),
+                attr,
+                TABSTER_DUMMY_INPUT_ATTRIBUTE_NAME
+            )
+            .check(
+                (res: {
+                    dummyInputs: number;
+                    scrollHeight: number;
+                    clientHeight: number;
+                }) => {
+                    expect(res.dummyInputs).toBeGreaterThan(0);
+                    expect(res.scrollHeight).toBe(res.clientHeight);
+                }
+            );
+    });
 });
 
 describeIfUncontrolled("getDummyInputContainer utility function", () => {
