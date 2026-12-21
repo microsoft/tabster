@@ -432,6 +432,33 @@ describe("Modalizer", () => {
                 );
         });
 
+        it("should activate and keep focus when inactive modalizer is clicked and there is no active modalizer", async () => {
+            const getHiddenAttr = () =>
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "hidden")
+                    ?.getAttribute("aria-hidden");
+
+            await new BroTest.BroTest(getTestHtml())
+                .focusElement("#foo")
+                .wait(300)
+                .eval(getHiddenAttr)
+                .check((hidden: string | null) => expect(hidden).toBe("true"))
+                // Focusing outside programmatically deactivates the modalizer.
+                .focusElement("#outside")
+                .wait(300)
+                .eval(getHiddenAttr)
+                .check((hidden: string | null) => expect(hidden).toBeNull())
+                .click("#bar")
+                .wait(300)
+                .activeElement((el) => expect(el?.attributes.id).toBe("bar"))
+                .eval(getHiddenAttr)
+                .check((hidden: string | null) => expect(hidden).toBe("true"))
+                // The modalizer is active again, so it doesn't let the focus out.
+                .click("#outside")
+                .wait(300)
+                .activeElement((el) => expect(el?.attributes.id).toBe("foo"));
+        });
+
         it("should not restore focus when inactive modalizer is clicked and there is no focused element", async () => {
             await new BroTest.BroTest(
                 <div {...getTabsterAttribute({ root: {} })}>
