@@ -268,6 +268,44 @@ describe("Restorer", () => {
             .activeElement((el) => expect(el?.textContent).toEqual("target"));
     });
 
+    it("should restore focus during mouse navigation mode if source is removed from DOM without a focusout event", async () => {
+        const rootAttr = getTabsterAttribute({ root: {} });
+        const targetAttr = getTabsterAttribute({
+            restorer: { type: RestorerTypes.Target },
+        });
+        const sourceAttr = getTabsterAttribute({
+            restorer: { type: RestorerTypes.Source },
+        });
+        await new BroTest.BroTest(
+            <div {...rootAttr}>
+                <button id="target" {...targetAttr}>
+                    target
+                </button>
+
+                <button id="source" {...sourceAttr}>
+                    source
+                </button>
+            </div>
+        )
+            .click("#target")
+            .activeElement((el) => expect(el?.textContent).toEqual("target"))
+            .click("#source")
+            .activeElement((el) => expect(el?.textContent).toEqual("source"))
+            .eval(() => {
+                // Firefox and WebKit fire no focusout when the focused element is removed,
+                // so stop the one that Chromium fires before it reaches the document.
+                window.addEventListener(
+                    "focusout",
+                    (e) => e.stopImmediatePropagation(),
+                    { capture: true, once: true }
+                );
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "source")
+                    ?.remove();
+            })
+            .activeElement((el) => expect(el?.textContent).toEqual("target"));
+    });
+
     it("should not run infinite loop when there is no history", async () => {
         const rootAttr = getTabsterAttribute({ root: {} });
         const targetAttr = getTabsterAttribute({
@@ -458,6 +496,50 @@ describe("Restorer focus link", () => {
             .focusElement("#source")
             .activeElement((el) => expect(el?.textContent).toEqual("source"))
             .eval(() => {
+                getTabsterTestVariables()
+                    .dom?.getElementById(document, "source")
+                    ?.remove();
+            })
+            .activeElement((el) => expect(el?.textContent).toEqual("target 1"));
+    });
+    it('should restore focus to the last "linked" target if source is removed from DOM without a focusout event', async () => {
+        const rootAttr = getTabsterAttribute({ root: {} });
+        const linkedSourceAttr = getTabsterAttribute({
+            restorer: { type: RestorerTypes.Source, id: "link" },
+        });
+        const targetAttr = getTabsterAttribute({
+            restorer: { type: RestorerTypes.Target },
+        });
+        const linkedTargetAttr = getTabsterAttribute({
+            restorer: { type: RestorerTypes.Target, id: "link" },
+        });
+        await new BroTest.BroTest(
+            <div {...rootAttr}>
+                <button id="target-1" {...linkedTargetAttr}>
+                    target 1
+                </button>
+                <button id="target-2" {...targetAttr}>
+                    target 2
+                </button>
+
+                <button id="source" {...linkedSourceAttr}>
+                    source
+                </button>
+            </div>
+        )
+            .focusElement("#target-1")
+            .focusElement("#target-2")
+            // Tab turns keyboard navigation on, so that the id is the only thing this test checks.
+            .pressTab()
+            .activeElement((el) => expect(el?.textContent).toEqual("source"))
+            .eval(() => {
+                // Firefox and WebKit fire no focusout when the focused element is removed,
+                // so stop the one that Chromium fires before it reaches the document.
+                window.addEventListener(
+                    "focusout",
+                    (e) => e.stopImmediatePropagation(),
+                    { capture: true, once: true }
+                );
                 getTabsterTestVariables()
                     .dom?.getElementById(document, "source")
                     ?.remove();

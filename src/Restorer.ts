@@ -27,6 +27,16 @@ import {
 } from "./Utils.js";
 import { dom } from "./DOMAPI.js";
 
+/**
+ * A Source that is disposed while it has focus dispatches its restore event from the body,
+ * because it is usually out of the document by then. This keeps the Source and its id for
+ * that event, so the restore knows which Source asked.
+ */
+const _disposedSources = new WeakMap<
+    Event,
+    { source: HTMLElement | undefined; id: string | undefined }
+>();
+
 class Restorer extends TabsterPart<RestorerProps> implements RestorerInterface {
     private _hasFocus = false;
 
@@ -58,7 +68,12 @@ class Restorer extends TabsterPart<RestorerProps> implements RestorerInterface {
 
             if (this._hasFocus) {
                 const doc = this._tabster.getWindow().document;
-                dispatchEvent(doc.body, new RestorerRestoreFocusEvent());
+                const event = new RestorerRestoreFocusEvent();
+                _disposedSources.set(event, {
+                    source: element,
+                    id: this._props.id,
+                });
+                dispatchEvent(doc.body, event);
             }
         }
     }
@@ -175,17 +190,23 @@ export class RestorerAPI implements RestorerAPIType {
     private _onRestoreFocus = (e: Event) => {
         this._focusedElementState.cancelAsyncFocus(AsyncFocusSources.Restorer);
 
+        // A Source that was disposed while it had focus dispatches the event from the body.
+        const disposed = _disposedSources.get(e);
         // ShadowDOM will have shadowRoot as e.target.
-        const source = e.composedPath()[0] as HTMLElement | undefined;
+        const source =
+            disposed?.source ??
+            (e.composedPath()[0] as HTMLElement | undefined);
 
         if (source) {
             // source id must be recovered before source is removed from DOM
             // otherwise it'll be unreachable
             // (as tabster on element will not be available through getTabsterOnElement)
-            const sourceId = getTabsterOnElement(
-                this._tabster,
-                source
-            )?.restorer?.getProps().id;
+            const sourceId = disposed
+                ? disposed.id
+                : getTabsterOnElement(
+                      this._tabster,
+                      source
+                  )?.restorer?.getProps().id;
 
             this._focusedElementState.requestAsyncFocus(
                 AsyncFocusSources.Restorer,
