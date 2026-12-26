@@ -118,6 +118,12 @@ export class DummyInput {
 
                 delete this._clearDisposeTimeout;
             };
+        } else {
+            // Start where the position update puts a dummy input without a
+            // transformed ancestor. At its static position it would add to the
+            // scroll area of one until the update runs. A phantom keeps that
+            // position, because it marks the place that the focus moves from.
+            style.top = style.left = "0px";
         }
     }
 
