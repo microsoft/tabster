@@ -89,11 +89,6 @@ export class DummyInput {
         style.opacity = "0.001";
         style.zIndex = "-1";
         style.setProperty("content-visibility", "hidden");
-        // Start at 0, 0, where the position update puts a dummy input that
-        // has no transformed ancestor. Left at its static position inside a
-        // transformed ancestor, it would add to the scroll area of that
-        // ancestor until the update runs.
-        style.top = style.left = "0px";
 
         makeFocusIgnored(input);
 
@@ -123,6 +118,12 @@ export class DummyInput {
 
                 delete this._clearDisposeTimeout;
             };
+        } else {
+            // Start where the position update puts a dummy input without a
+            // transformed ancestor. At its static position it would add to the
+            // scroll area of one until the update runs. A phantom keeps that
+            // position, because it marks the place that the focus moves from.
+            style.top = style.left = "0px";
         }
     }
 
