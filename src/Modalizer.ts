@@ -975,11 +975,14 @@ export class ModalizerAPI implements Types.ModalizerAPI {
             return;
         }
 
-        // Developers calling `element.focus()` should change/deactivate active modalizer
+        // Developers calling `element.focus()` should change/deactivate active modalizer.
+        // When no modalizer is active, there is nowhere to pull the focus back to, so the
+        // focused one gets activated.
         if (
             detail.isFocusedProgrammatically ||
             this.currentIsOthersAccessible ||
-            modalizer?.getProps().isAlwaysAccessible
+            modalizer?.getProps().isAlwaysAccessible ||
+            !this.activeId
         ) {
             this.setActive(modalizer);
         } else {
@@ -1029,10 +1032,10 @@ export class ModalizerAPI implements Types.ModalizerAPI {
         const modalizer = ctx?.modalizer;
         const activeId = this.activeId;
 
-        if (
-            (!modalizer && !activeId) ||
-            (modalizer && activeId === modalizer.userId)
-        ) {
+        if (!activeId || activeId === modalizer?.userId) {
+            // The active modalizer may be gone by now. Without one there is nowhere to pull
+            // the focus back to. This does nothing when the focused one is active already.
+            this.setActive(modalizer);
             return;
         }
 
