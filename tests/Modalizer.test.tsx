@@ -459,6 +459,22 @@ describe("Modalizer", () => {
                 .activeElement((el) => expect(el?.attributes.id).toBe("foo"));
         });
 
+        it("should activate and keep focus when the active modalizer is removed by a click in an inactive one", async () => {
+            await new BroTest.BroTest(getTestHtml({}, {}))
+                .focusElement("#foo")
+                .wait(300)
+                .eval(() => {
+                    const dom = getTabsterTestVariables().dom;
+                    dom?.getElementById(document, "bar2")?.addEventListener(
+                        "click",
+                        () => dom?.getElementById(document, "modal")?.remove()
+                    );
+                })
+                .click("#bar2")
+                .wait(300)
+                .activeElement((el) => expect(el?.attributes.id).toBe("bar2"));
+        });
+
         it("should not restore focus when inactive modalizer is clicked and there is no focused element", async () => {
             await new BroTest.BroTest(
                 <div {...getTabsterAttribute({ root: {} })}>

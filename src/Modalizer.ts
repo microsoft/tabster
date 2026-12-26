@@ -1032,10 +1032,10 @@ export class ModalizerAPI implements Types.ModalizerAPI {
         const modalizer = ctx?.modalizer;
         const activeId = this.activeId;
 
-        if (
-            (!modalizer && !activeId) ||
-            (modalizer && activeId === modalizer.userId)
-        ) {
+        if (!activeId || activeId === modalizer?.userId) {
+            // The active modalizer may be gone by now. Without one there is nowhere to pull
+            // the focus back to. This does nothing when the focused one is active already.
+            this.setActive(modalizer);
             return;
         }
 
