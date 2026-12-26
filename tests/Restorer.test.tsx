@@ -11,6 +11,16 @@ import {
 } from "tabster";
 import * as BroTest from "./utils/BroTest";
 
+// Firefox and WebKit fire no focusout when the focused element is removed, so this stops the
+// one that Chromium fires before it reaches the document. It runs in the page.
+const removeSourceWithoutFocusOut = () => {
+    window.addEventListener("focusout", (e) => e.stopImmediatePropagation(), {
+        capture: true,
+        once: true,
+    });
+    getTabsterTestVariables().dom?.getElementById(document, "source")?.remove();
+};
+
 describe("Restorer", () => {
     beforeEach(async () => {
         await BroTest.bootstrapTabsterPage({ restorer: true });
@@ -291,18 +301,7 @@ describe("Restorer", () => {
             .activeElement((el) => expect(el?.textContent).toEqual("target"))
             .click("#source")
             .activeElement((el) => expect(el?.textContent).toEqual("source"))
-            .eval(() => {
-                // Firefox and WebKit fire no focusout when the focused element is removed,
-                // so stop the one that Chromium fires before it reaches the document.
-                window.addEventListener(
-                    "focusout",
-                    (e) => e.stopImmediatePropagation(),
-                    { capture: true, once: true }
-                );
-                getTabsterTestVariables()
-                    .dom?.getElementById(document, "source")
-                    ?.remove();
-            })
+            .eval(removeSourceWithoutFocusOut)
             .activeElement((el) => expect(el?.textContent).toEqual("target"));
     });
 
@@ -532,18 +531,7 @@ describe("Restorer focus link", () => {
             // Tab turns keyboard navigation on, so that the id is the only thing this test checks.
             .pressTab()
             .activeElement((el) => expect(el?.textContent).toEqual("source"))
-            .eval(() => {
-                // Firefox and WebKit fire no focusout when the focused element is removed,
-                // so stop the one that Chromium fires before it reaches the document.
-                window.addEventListener(
-                    "focusout",
-                    (e) => e.stopImmediatePropagation(),
-                    { capture: true, once: true }
-                );
-                getTabsterTestVariables()
-                    .dom?.getElementById(document, "source")
-                    ?.remove();
-            })
+            .eval(removeSourceWithoutFocusOut)
             .activeElement((el) => expect(el?.textContent).toEqual("target 1"));
     });
     it('should not restore focus if no "linked" target is available', async () => {
