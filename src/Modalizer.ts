@@ -344,6 +344,7 @@ export class ModalizerAPI implements Types.ModalizerAPI {
     private _augMap: WeakMap<HTMLElement, true>;
     private _aug: WeakHTMLElement<HTMLElement>[];
     private _hiddenUpdateTimer: number | undefined;
+    private _ariaHiddenObserver: MutationObserver | undefined;
     private _alwaysAccessibleSelector: string | undefined;
     private _accessibleCheck: Types.ModalizerElementAccessibleCheck | undefined;
     private _activationHistory: (string | undefined)[];
@@ -396,6 +397,9 @@ export class ModalizerAPI implements Types.ModalizerAPI {
 
         win.clearTimeout(this._restoreModalizerFocusTimer);
         win.clearTimeout(this._hiddenUpdateTimer);
+
+        this._ariaHiddenObserver?.disconnect();
+        delete this._ariaHiddenObserver;
 
         this._parts = {};
         delete this.activeId;
@@ -584,6 +588,50 @@ export class ModalizerAPI implements Types.ModalizerAPI {
 
     isAugmented(element: HTMLElement): boolean {
         return this._augMap.has(element);
+    }
+
+    /**
+     * When the application writes aria-hidden on an element that tabster has hidden, its value
+     * replaces the saved original, so that the restore keeps it.
+     */
+    private _onAriaHiddenMutation = (mutations: MutationRecord[]): void => {
+        for (const mutation of mutations) {
+            const target = mutation.target as HTMLElement;
+            const aug = this._tabster.storageEntry(target)?.aug;
+
+            if (aug && _ariaHidden in aug) {
+                aug[_ariaHidden] = target.getAttribute(_ariaHidden);
+            }
+        }
+    };
+
+    /**
+     * Applies the application's aria-hidden writes that the observer has not delivered yet.
+     * Called before tabster writes aria-hidden itself.
+     */
+    private _applyAriaHiddenWrites(): void {
+        this._onAriaHiddenMutation(
+            this._ariaHiddenObserver?.takeRecords() ?? []
+        );
+    }
+
+    /**
+     * Observes aria-hidden while tabster has elements hidden. Starting over drops the records
+     * of tabster's own writes and covers shadow roots added since the last update.
+     */
+    private _updateAriaHiddenObserver(): void {
+        this._ariaHiddenObserver?.disconnect();
+
+        if (this._aug.length && typeof MutationObserver !== "undefined") {
+            this._ariaHiddenObserver ??= dom.createMutationObserver(
+                this._onAriaHiddenMutation
+            );
+            this._ariaHiddenObserver.observe(this._win().document, {
+                subtree: true,
+                attributes: true,
+                attributeFilter: [_ariaHidden],
+            });
+        }
     }
 
     hiddenUpdate(): void {
@@ -795,6 +843,8 @@ export class ModalizerAPI implements Types.ModalizerAPI {
         const newAugmented: WeakHTMLElement<HTMLElement>[] = [];
         const newAugmentedMap: WeakMap<HTMLElement, true> = new WeakMap();
 
+        this._applyAriaHiddenWrites();
+
         const toggle = (element: HTMLElement, hide: boolean) => {
             const tagName = element.tagName;
 
@@ -895,6 +945,8 @@ export class ModalizerAPI implements Types.ModalizerAPI {
 
         this._aug = newAugmented;
         this._augMap = newAugmentedMap;
+
+        this._updateAriaHiddenObserver();
     }
 
     /**
@@ -929,8 +981,10 @@ export class ModalizerAPI implements Types.ModalizerAPI {
             // acynchronously for the sake of performance.
 
             if (augmentedMap.has(e)) {
+                this._applyAriaHiddenWrites();
                 augmentedMap.delete(e);
                 augmentAttribute(tabster, e, _ariaHidden);
+                this._ariaHiddenObserver?.takeRecords();
             }
         }
 
