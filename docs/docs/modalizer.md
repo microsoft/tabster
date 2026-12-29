@@ -116,6 +116,10 @@ interface ModalizerAPI {
   **asynchronously**, a tick later. Tests or code that assert on
   `aria-hidden` state right after activating/moving focus should account
   for this.
+- Tabster saves the `aria-hidden` value of each element it hides, and writes
+  the saved value back when it shows the element again. If the application
+  changes `aria-hidden` on the same element in between, that change is lost.
+  See [Changing `aria-hidden` while a Modalizer is active](#changing-aria-hidden-while-a-modalizer-is-active).
 - Modalizer only controls focusability/accessibility of the region; it does
   not add a backdrop, `Escape`-to-close handling, or focus restoration on
   its own. Pair it with [Deloser](deloser.md) or [Restorer](restorer.md) if
@@ -125,6 +129,37 @@ interface ModalizerAPI {
   [Cross-Origin](cross-origin.md) apps; you don't need to call it yourself
   before `getCrossOrigin()` in that scenario, as `getCrossOrigin()` already
   initializes it.
+
+## Changing `aria-hidden` while a Modalizer is active
+
+An application might hide a part of the page itself while a Modalizer is
+active, for example a side panel that closes while a dialog is still open.
+Tabster can't tell the application's `"true"` from its own, so keep the two on
+different elements.
+
+Tabster sets `aria-hidden` on the outermost elements that are outside of the
+active Modalizer, not on the elements inside of those. Put the application's
+`aria-hidden` one level deeper, on the only child of a wrapper:
+
+```tsx
+<div>
+    {/* Tabster hides and restores the wrapper. */}
+    <div aria-hidden={isPanelHidden ? true : undefined}>
+        {/* Tabster doesn't touch the value on this element. */}
+    </div>
+</div>
+```
+
+Don't put the Modalizer, or anything that is always accessible, next to the
+inner element. Tabster then goes into the wrapper and sets `aria-hidden` on the
+inner element itself. The inner element must not be a Modalizer either, because
+Tabster also sets `aria-hidden` on inactive Modalizers.
+
+If you can't add a wrapper, return `true` from `accessibleCheck` for the
+element. Tabster then never sets `aria-hidden` on it, and the application has
+to hide it while the Modalizer is active. Only the first `getModalizer()` call
+in a window sets the callback, so make it before `getCrossOrigin()` and before
+any library that uses Tabster.
 
 ## Examples
 
