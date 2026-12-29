@@ -303,14 +303,9 @@ export class FocusedElementState
         if (!this._tabster.focusable.isFocusable(container, true, true, true)) {
             const prevTabIndex = container.getAttribute("tabindex");
             const prevAriaHidden = container.getAttribute("aria-hidden");
-            // Modalizer would take a write on an element that it has hidden for one of the application
-            const isHidden = prevAriaHidden === "true";
 
             container.tabIndex = -1;
-
-            if (!isHidden) {
-                container.setAttribute("aria-hidden", "true");
-            }
+            container.setAttribute("aria-hidden", "true");
 
             FocusedElementState._lastResetElement = new WeakHTMLElement(
                 container
@@ -319,14 +314,11 @@ export class FocusedElementState
             this.focus(container, true, true);
 
             this._setOrRemoveAttribute(container, "tabindex", prevTabIndex);
-
-            if (!isHidden) {
-                this._setOrRemoveAttribute(
-                    container,
-                    "aria-hidden",
-                    prevAriaHidden
-                );
-            }
+            this._setOrRemoveAttribute(
+                container,
+                "aria-hidden",
+                prevAriaHidden
+            );
         } else {
             this.focus(container);
         }
