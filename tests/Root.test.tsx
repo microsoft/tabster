@@ -57,6 +57,28 @@ describe("Root", () => {
         }
     );
 
+    it("should keep dummy inputs out of the tab order when the modalizer is initialized inside a focused root", async () => {
+        await new BroTest.BroTest(
+            <div {...getTabsterAttribute({ root: {} })}>
+                <button>Open</button>
+            </div>
+        )
+            .pressTab()
+            .eval(() => {
+                const { core, getModalizer } = getTabsterTestVariables();
+                core && getModalizer?.(core);
+            })
+            .wait(0)
+            .eval((dummyAttribute) => {
+                return getTabsterTestVariables()
+                    .dom?.querySelectorAll(document, `[${dummyAttribute}]`)
+                    .map((el) => (el as HTMLElement).tabIndex);
+            }, TABSTER_DUMMY_INPUT_ATTRIBUTE_NAME)
+            .check((tabIndexes: number[]) => {
+                expect(tabIndexes).toEqual([-1, -1]);
+            });
+    });
+
     it("should allow to go outside of the application when tabbing forward", async () => {
         await new BroTest.BroTest(
             <div {...getTabsterAttribute({ root: {} })}>
