@@ -151,6 +151,11 @@ export class Root
                 this._setFocused,
                 this._sys
             );
+
+            // A modalizer can request dummy inputs after the root gained focus.
+            if (this._isFocused) {
+                this._dummyManager.setTabbable(false);
+            }
         }
     }
 
